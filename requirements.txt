@@ -1,0 +1,15 @@
+torch
+transformers
+datasets
+trl
+peft
+bitsandbytes
+accelerate
+evaluate
+bert-score
+sacrebleu
+sentencepiece
+fastapi
+uvicorn
+pandas
+numpy
