@@ -182,7 +182,7 @@ Evaluation Metrics
 * chrF++
 * BERTScore
 
-Example Evaluation Table( to ne updated soon  as the process of increasing the current datset for the same is going on )
+Example Evaluation Table( to be updated soon  as the process of increasing the current datset for the same is going on )
 
 
 # Repository Structure
