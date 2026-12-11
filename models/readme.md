@@ -30,7 +30,7 @@ This project fine-tunes the base model using **QLoRA**, training only **41.9 mil
 | LoRA Rank   | 16              |
 | LoRA Alpha  | 32              |
 | Dropout     | 0.05            |
-| Epochs      | 3               |
+| Epochs      | 2               |
 
 ---
 
@@ -41,8 +41,7 @@ This project fine-tunes the base model using **QLoRA**, training only **41.9 mil
 | Total Parameters     | 7.29 Billion  |
 | Trainable Parameters | 41.94 Million |
 | Trainable Percentage | 0.57%         |
-| Final Training Loss  | 0.6817        |
-| Mean Token Accuracy  | 88.2%         |
+| Held-out Eval Loss   | see main README |
 
 ---
 

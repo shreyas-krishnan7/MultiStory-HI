@@ -132,10 +132,11 @@ Frameworks
 | LoRA Rank             | 16              |
 | LoRA Alpha            | 32              |
 | Dropout               | 0.05            |
-| Epochs                | 3               |
+| Epochs                | 2               |
 | Batch Size            | 1               |
 | Gradient Accumulation | 8               |
 | Learning Rate         | 2e-4            |
+| Loss Masking          | Continuation only |
 | GPU                   | NVIDIA T4       |
 
 ---
@@ -147,56 +148,59 @@ Frameworks
 | Total Parameters     | 7.29 Billion  |
 | Trainable Parameters | 41.94 Million |
 | Trainable Percentage | 0.57%         |
-| Final Training Loss  | 0.6817        |
-| Mean Token Accuracy  | 88.2%         |
-
----
-
-# Sample Output
-
-### Input Context
-
-```
-दिशा को गणित से डर लगता था।
-हर परीक्षा में वह कम अंक लाती थी।
-उसके शिक्षक ने उसे अभ्यास करने की सलाह दी।
-```
-
-### Generated Continuation
-
-```
-दिशा ने नियमित अभ्यास करना शुरू किया।
-धीरे-धीरे उसका आत्मविश्वास बढ़ने लगा।
-अगली परीक्षा में उसने पहले से बेहतर प्रदर्शन किया और समझा कि निरंतर प्रयास से कठिन विषय भी आसान बन सकते हैं।
-```
+| Train / Test Split   | 271 / 31 (seed 42) |
+| Loss                 | Computed on continuation tokens only |
+| Held-out Eval Loss (epoch 1 / 2) | 0.742 / 0.723 |
 
 ---
 
 # Evaluation
 
-The model is to be  evaluated by comparing the fine-tuned model against the original Mistral-7B baseline on a held-out test set.
+**Question:** does QLoRA fine-tuning on 271 Hindi stories beat simply prompting the base model?
 
-Evaluation Metrics
+All three systems continue the same **31 held-out stories** with greedy decoding (reproducible). The base model is the same network with the LoRA adapter switched off.
 
-* BLEU
-* chrF++
-* BERTScore
+| System | chrF++ ↑ | BERTScore F1 ↑ | Perplexity ↓ | Devanagari ratio ↑ | Avg words |
+| ------ | -------- | -------------- | ------------ | ------------------ | --------- |
+| Base, zero-shot | 0.20 | 0.614 | 2.61 | 0.000 | 94.0 |
+| Base, 2-shot | 14.63 | 0.667 | — | 0.999 | 41.2 |
+| **Fine-tuned (QLoRA)** | **20.03** | **0.730** | **2.11** | 0.997 | 38.2 |
 
-Example Evaluation Table( to be updated soon  as the process of increasing the current datset for the same is going on )
+* **chrF++**: character n-gram overlap with the reference continuation; suits Hindi better than BLEU.
+* **BERTScore F1**: semantic similarity using multilingual BERT.
+* **Perplexity**: how likely the model finds the real reference continuation (lower is better).
+* **Devanagari ratio**: share of output characters in Hindi script; catches drift into English or garbage.
+* **Base, 2-shot**: base model with two training stories shown as examples in the prompt, the strongest baseline that needs no training.
 
+**Findings**
+
+* **Zero-shot, the base model does not write Hindi at all.** Given a Hindi story, Mistral-7B continues in English (Devanagari ratio 0.000), so its chrF++ is near zero.
+* **Two examples in the prompt fix the language** (ratio 0.999) and lift chrF++ to 14.6, the strongest baseline that needs no training.
+* **QLoRA fine-tuning beats the 2-shot baseline on every metric:** chrF++ 14.6 → 20.0 (+37% relative), BERTScore F1 0.667 → 0.730, and perplexity on the real continuations 2.61 → 2.11 (−19%), without needing examples in the prompt.
+* Held-out eval loss fell from 0.742 (epoch 1) to 0.723 (epoch 2) while tracking training loss, so the model is not overfitting the 271 training stories.
+
+Evaluation settings: greedy decoding, max 200 new tokens, Colab T4. Trained with TRL 1.20 (see the T4 kernel note in the notebook).
+
+Full outputs for all 31 stories: [`results/samples.csv`](results/samples.csv). Metrics: [`results/metrics.csv`](results/metrics.csv).
+
+---
+
+# Sample Output (held-out story, real model outputs)
+
+Side-by-side outputs from all three systems for every test story are in [`results/samples.csv`](results/samples.csv).
+
+---
 
 # Repository Structure
 
 ```
 MultiStory-HI
-
-├── dataset/
-├── notebooks/
-├── models/
-├── results/(to be added)
-├── README.md
-├── requirements.txt
-└── LICENSE
+├── dataset/        # 302 Hindi context → continuation pairs
+├── notebooks/      # training + evaluation notebook (Colab, T4)
+├── models/         # how to load the LoRA adapter
+├── results/        # metrics.csv, samples.csv, train_log.json
+├── readme.md
+└── requirements.txt
 ```
 
 ---
@@ -206,7 +210,6 @@ MultiStory-HI
 * Expand dataset to 5,000+ Hindi stories
 * Support Tamil and Telugu
 * Human evaluation for story coherence
-* FastAPI deployment
 * Hugging Face Spaces demo
 * Retrieval-Augmented Storytelling
 * Knowledge Graph based story grounding

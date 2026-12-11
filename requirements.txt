@@ -5,11 +5,9 @@ trl
 peft
 bitsandbytes
 accelerate
-evaluate
+tabulate
 bert-score
 sacrebleu
 sentencepiece
-fastapi
-uvicorn
 pandas
 numpy
